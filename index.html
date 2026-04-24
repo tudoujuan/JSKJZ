@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>空间站僵尸防线</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0f;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 1200px;
+            height: 700px;
+            border: 2px solid #00ffff;
+            box-shadow: 0 0 20px #00ffff, inset 0 0 50px rgba(0, 255, 255, 0.1);
+            background: #0a0a0f;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #0a0a0f;
+        }
+
+        #uiOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #healthBar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 200px;
+            height: 25px;
+            background: rgba(255, 0, 0, 0.3);
+            border: 2px solid #ff0000;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        #healthFill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff0000, #ff4444);
+            transition: width 0.3s ease;
+        }
+
+        #healthText {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #000;
+        }
+
+        #weaponInfo {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            text-align: right;
+            color: #00ffff;
+            font-size: 14px;
+        }
+
+        #weaponName {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffff00;
+            margin-bottom: 5px;
+        }
+
+        #ammoCount {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff9900;
+        }
+
+        #waveInfo {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: #ff00ff;
+            font-size: 16px;
+        }
+
+        #waveNumber {
+            font-size: 28px;
+            font-weight: bold;
+            color: #ff00ff;
+        }
+
+        #score {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: #00ff00;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: #888;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        #startScreen, #gameOverScreen, #victoryScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            pointer-events: all;
+        }
+
+        #gameOverScreen, #victoryScreen {
+            display: none;
+        }
+
+        .screenTitle {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        #startScreen .screenTitle {
+            color: #00ffff;
+            text-shadow: 0 0 20px #00ffff;
+        }
+
+        #gameOverScreen .screenTitle {
+            color: #ff0000;
+            text-shadow: 0 0 20px #ff0000;
+        }
+
+        #victoryScreen .screenTitle {
+            color: #00ff00;
+            text-shadow: 0 0 20px #00ff00;
+        }
+
+        .screenSubtitle {
+            font-size: 18px;
+            color: #888;
+            margin-bottom: 40px;
+        }
+
+        .startButton {
+            padding: 15px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            background: transparent;
+            border: 3px solid #00ffff;
+            color: #00ffff;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Courier New', monospace;
+        }
+
+        .startButton:hover {
+            background: #00ffff;
+            color: #000;
+            box-shadow: 0 0 30px #00ffff;
+        }
+
+        #finalScore {
+            font-size: 32px;
+            color: #ffff00;
+            margin: 20px 0;
+        }
+
+        #waveAnnouncement {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: bold;
+            color: #ff00ff;
+            text-shadow: 0 0 30px #ff00ff;
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+        }
+
+        #interactPrompt {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: #ffff00;
+            text-shadow: 0 0 10px #ffff00;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        #powerupInfo {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            color: #ffff00;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1200" height="700"></canvas>
+        
+        <div id="uiOverlay">
+            <div id="healthBar">
+                <div id="healthFill"></div>
+                <div id="healthText">100/100</div>
+            </div>
+            
+            <div id="weaponInfo">
+                <div id="weaponName">手枪</div>
+                <div id="ammoCount">30/∞</div>
+            </div>
+            
+            <div id="waveInfo">
+                <div id="waveNumber">波次: 1</div>
+                <div id="zombiesLeft">僵尸: 0</div>
+            </div>
+            
+            <div id="score">得分: 0</div>
+            
+            <div id="controls">
+                WASD/方向键: 移动<br>
+                鼠标: 瞄准射击<br>
+                Q/E: 切换武器<br>
+                F: 互动/使用装备
+            </div>
+            
+            <div id="powerupInfo"></div>
+            
+            <div id="waveAnnouncement"></div>
+            <div id="interactPrompt">按 F 互动</div>
+        </div>
+        
+        <div id="startScreen">
+            <div class="screenTitle">空间站僵尸防线</div>
+            <div class="screenSubtitle">在太空站中生存，消灭所有僵尸！</div>
+            <button class="startButton" onclick="startGame()">开始游戏</button>
+        </div>
+        
+        <div id="gameOverScreen">
+            <div class="screenTitle">游戏结束</div>
+            <div id="finalScore">得分: 0</div>
+            <button class="startButton" onclick="restartGame()">重新开始</button>
+        </div>
+        
+        <div id="victoryScreen">
+            <div class="screenTitle">胜利！</div>
+            <div class="screenSubtitle">你成功清理了所有僵尸！</div>
+            <div id="finalScore">最终得分: 0</div>
+            <button class="startButton" onclick="restartGame()">再玩一次</button>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
